@@ -1,6 +1,6 @@
 
 import streamlit as st
-from pathlib import Path
+from huggingface_hub import hf_hub_download
 import tensorflow as tf
 import numpy as np
 from PIL import Image
@@ -22,7 +22,8 @@ CLASSES = [
     "Cactus fruit red 1"
 ]
 
-MODEL_PATH = Path(__file__).resolve().parent / "best_cactus_densenet201_balanced.keras"
+MODEL_REPO_ID = "sszawwr/cactus-fruit-densenet201"
+MODEL_FILENAME = "best_cactus_densenet201_balanced.keras"
 
 # ==========================================
 # CUSTOM CSS
@@ -209,7 +210,12 @@ footer {
 # ==========================================
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model(MODEL_PATH)
+    model_path = hf_hub_download(
+        repo_id=MODEL_REPO_ID,
+        filename=MODEL_FILENAME,
+        repo_type="model"
+    )
+    return tf.keras.models.load_model(model_path)
 
 try:
     model = load_model()
@@ -221,18 +227,22 @@ except Exception as error:
 # ==========================================
 # SIDEBAR
 # ==========================================
+# Handle Dashboard button navigation before creating the radio widget.
+if "menu_radio" not in st.session_state:
+    st.session_state["menu_radio"] = "🏠 Dashboard"
+
+if st.session_state.pop("navigate_to_classification", False):
+    st.session_state["menu_radio"] = "🔬 Classification"
+
 with st.sidebar:
     st.markdown("# 🌵 CACTUS AI")
     st.caption("INTELLIGENT CLASSIFICATION SYSTEM")
     st.divider()
 
-    if "menu" not in st.session_state:
-        st.session_state["menu"] = "🏠 Dashboard"
-
     menu = st.radio(
         "MAIN MENU",
         ["🏠 Dashboard", "🔬 Classification", "🧠 About Model"],
-        key="menu"
+        key="menu_radio"
     )
 
     st.divider()
@@ -299,7 +309,7 @@ if menu == "🏠 Dashboard":
         st.write("🌵", name)
 
     if st.button("Start Classification →"):
-        st.session_state["menu"] = "🔬 Classification"
+        st.session_state["navigate_to_classification"] = True
         st.rerun()
 
 # ==========================================
